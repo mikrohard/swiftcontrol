@@ -1,4 +1,5 @@
-//INFO: This is a stub - contact me if you need the full implementation.
+// Inert in the open build: BikeControl does not pose as a Zwift controller, so
+// the definition offers no service rather than one that never answers.
 
 import 'package:flutter/foundation.dart';
 import 'package:prop/emulators/definitions/proxy_bike_definition.dart';
@@ -27,7 +28,7 @@ class ZwiftEmulatorDefinition extends ProxyBikeDefinition {
        );
 
   @override
-  List<String> get serviceUUIDs => [FtmsMdnsConstants.ZWIFT_RIDE_CUSTOM_SERVICE_UUID];
+  List<String> get serviceUUIDs => const [];
 
   @override
   List<String> get advertiseServiceUUIDs => const [];

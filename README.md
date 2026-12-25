@@ -158,28 +158,56 @@ flutter pub global run intl_utils:generate
 flutter build apk --debug          # or: flutter run
 ```
 
-### About the `prop` submodule
+A build from source has every feature unlocked: no trial, no daily limits, no
+paywall. The official store builds pass `--dart-define=STORE_BUILD=true`.
+
+Mind the [LICENSE](LICENSE): building it for yourself is fine, passing on the
+compiled app is not.
+
+#### macOS without an Apple developer account
+
+```bash
+brew install cocoapods             # 1.16.2 or newer
+scripts/build_open_macos.sh
+```
+
+This builds and signs the app, and prints where it is. With an "Apple
+Development" certificate (free: Xcode, Settings, Accounts, Manage Certificates)
+macOS remembers the Bluetooth and Accessibility permissions across rebuilds;
+without one the app is signed ad hoc and macOS asks again each time. Sign in with Apple and
+Google need the project's own signing team.
+
+### Virtual shifting in a build from source
 
 `.gitmodules` references a private `prop` repository. **You do not need it, and
-`git submodule update --init` is expected to fail for you** — leave it
-uninitialised.
+`git submodule update --init` is expected to fail for you**: leave it
+uninitialised. `pubspec.yaml` points at `prop_public/`, an open, simpler
+implementation of the same package. Its Zwift virtual shifting is ported from
+TrainerHUD (MIT, see `prop_public/THIRD_PARTY_NOTICES.md`).
 
-`prop` holds the trainer/controller emulator implementations, which are not
-open source. If you want to have a look at it, contact me :) 
-The repository ships `prop_public/`, an API-compatible stub of the
-same package, and `pubspec.yaml` points at it. A clone therefore builds,
-analyzes and runs against the stub without any extra setup.
+What it does:
 
-What that means in practice: the app launches and the UI, settings,
-localization and non-emulator code are all fully buildable and hackable, but
-the stubbed calls are inert, so trainer emulation and virtual shifting do not
-actually do anything in a build made this way. If you need the full
-implementation, get in touch.
+- connects to the trainer over Bluetooth or WiFi (DirCon) and offers it to the
+  trainer app as a new trainer, over WiFi or Bluetooth
+- shifts trainers that speak the Zwift protocol by gear ratio, as Zwift does;
+  other FTMS trainers by changing the simulated grade (about 0.5 % per gear)
+- ERG targets, from the app or your own
+
+Choose WiFi when the trainer app runs on the same computer: it cannot see a
+Bluetooth trainer that computer itself is offering. In the trainer app, pair
+the trainer whose name ends in "BikeControl", not the original.
+
+What still needs the private package: the target-power and basic-resistance
+shifting modes, acting as a Zwift controller for other apps, unlocking a Zwift
+Click V2 through Zwift (without it, the left puck is restarted about once a
+minute), SRAM AXS and Shimano Di2, KICKR CLIMB, broadcasting sensors on their
+own, and offering the trainer over WiFi on Linux.
 
 Release APKs are signed with a key that is not in the repository. When
 `android/keystore.properties` is absent the release build falls back to the
 debug key, so `flutter build apk --release` works from a plain clone.
 
-`flutter test` runs, except for 20 of the 577 test files which exercise the
-emulator implementations themselves and import test seams from `prop`. Those
-need the private package; the rest of the suite does not.
+Run the app's tests as the store build (`flutter test
+--dart-define=STORE_BUILD=true`), since many cover the plans. Test files that
+exercise the private package itself do not compile or pass without it. The open
+implementation has its own tests: `cd prop_public && flutter test`.

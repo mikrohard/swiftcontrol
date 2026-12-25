@@ -246,7 +246,9 @@ class _ProxyDeviceDetailsPageState extends State<ProxyDeviceDetailsPage> {
   }
 
   Widget? _ftmsMissingWarning() {
-    final supportsVS = widget.device.fitnessBike?.supportsVirtualShiftingMode(VirtualShiftingMode.targetPower) == true;
+    final supportsVS = VirtualShiftingMode.values.any(
+      (mode) => widget.device.fitnessBike?.supportsVirtualShiftingMode(mode) == true,
+    );
     if (supportsVS || !widget.device.isConnected || widget.device.isStarting.value) return null;
     final cs = Theme.of(context).colorScheme;
     return Container(

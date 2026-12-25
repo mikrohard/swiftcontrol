@@ -518,14 +518,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.0.8"
-  flutter_multicast_lock:
-    dependency: transitive
-    description:
-      name: flutter_multicast_lock
-      sha256: "148ff4a5e3f3231fc0fdb049fa2c4769e9222d4774c1404633907803375a59b3"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.2.1"
   flutter_native_splash:
     dependency: "direct dev"
     description:
@@ -1563,7 +1555,7 @@ packages:
   prop:
     dependency: "direct main"
     description:
-      path: prop
+      path: prop_public
       relative: true
     source: path
     version: "0.0.1"
@@ -1603,18 +1595,18 @@ packages:
     dependency: "direct main"
     description:
       name: purchases_flutter
-      sha256: "1a7132bac772d90e9b959364369beddfc7fca8a3d2909d6e4d818cef7fd64a8f"
+      sha256: "74749d17e2fb133a7d537b663968b9b0110a6b834f357921598351ceb1f5848c"
       url: "https://pub.dev"
     source: hosted
-    version: "9.10.6"
+    version: "10.19.3"
   purchases_ui_flutter:
     dependency: "direct main"
     description:
       name: purchases_ui_flutter
-      sha256: "350550b6fe8cf91a8de9e613ed38829fcdd5e098f0ae1ae25d5b2d45c680c842"
+      sha256: "258eb3e5308f0deabd3ffa165bafe59396c0f92eedb9429c5bb080d7856dbc1f"
       url: "https://pub.dev"
     source: hosted
-    version: "9.10.6"
+    version: "10.19.3"
   quiver:
     dependency: transitive
     description:

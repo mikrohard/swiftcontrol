@@ -1,8 +1,5 @@
-//INFO: This is a stub - contact me if you need the full implementation.
-//
-// The full implementation registers the host and service records through the
-// platform's own dns_sd bridge (iOS). This stub keeps the public surface so
-// the app compiles.
+// Not part of the open build, which registers through the OS responder. Kept
+// for the names the app refers to.
 
 import 'package:flutter/foundation.dart';
 import 'package:prop/mdns/service_advertiser.dart';
@@ -28,7 +25,7 @@ abstract class DnsSdPlatform {
   Future<void> unregisterService(int handle);
 }
 
-/// A [ServiceAdvertiser] backed by the platform's dns_sd bridge. Stubbed here.
+/// A [ServiceAdvertiser] backed by the platform's dns_sd bridge.
 class DnsSdServiceAdvertiser implements ServiceAdvertiser {
   static const Duration defaultAnnounceInterval = Duration(seconds: 60);
 
@@ -45,5 +42,5 @@ class DnsSdServiceAdvertiser implements ServiceAdvertiser {
   ValueListenable<String?> get advertisedAddress => ServiceAdvertiser.untrackedAddress;
 
   @override
-  Future<ServiceAdvertisement> register(AdvertisedService service) => throw UnimplementedError();
+  Future<ServiceAdvertisement> register(AdvertisedService service) => NsdServiceAdvertiser().register(service);
 }

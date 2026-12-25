@@ -1,15 +1,16 @@
-//INFO: This is a stub - contact me if you need the full implementation.
+// The open build advertises through the OS responder (the `nsd` plugin), which
+// covers macOS, iOS, Android and Windows. There is no plugin for Linux.
 //
-// The full implementation provides three backends — the OS responder (via the
-// `nsd` plugin), an in-process mDNS responder with pinned multicast egress,
-// and the platform dns_sd bridge. This stub keeps the public surface so the
-// app compiles.
+// The in-process responder and the dns_sd bridge exist here by name only: the
+// app asks for them in its diagnostics.
 
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
+import 'package:nsd/nsd.dart' as nsd;
 import 'package:prop/mdns/mdns_responder.dart';
+import 'package:prop/utils/advertised_service_registry.dart';
 
 class AdvertisedService {
   /// Instance name, e.g. 'BikeControl'.
@@ -78,7 +79,7 @@ abstract interface class RecoverableAdvertiser {
 }
 
 /// Hostname-label rules shared by the backends that publish their own host
-/// record. Stubbed here.
+/// record. The OS owns that record in the open build.
 abstract final class MdnsHostLabel {
   /// [serviceName] turned into a DNS label, or null when it cannot be one.
   static String? derivedFrom(String serviceName) => null;
@@ -87,16 +88,47 @@ abstract final class MdnsHostLabel {
   static String storedRandom() => '';
 }
 
-/// The OS-responder backend (via the `nsd` plugin). Stubbed here.
+/// The OS-responder backend, through the `nsd` plugin. The OS owns the host
+/// records, so [AdvertisedService.address] and [AdvertisedService.hostLabel]
+/// only show up in the diagnostics.
 class NsdServiceAdvertiser implements ServiceAdvertiser {
   @override
   ValueListenable<String?> get advertisedAddress => ServiceAdvertiser.untrackedAddress;
 
   @override
-  Future<ServiceAdvertisement> register(AdvertisedService service) => throw UnimplementedError();
+  Future<ServiceAdvertisement> register(AdvertisedService service) async {
+    if (Platform.isLinux && !Platform.environment.containsKey('FLUTTER_TEST')) {
+      throw UnsupportedError('Announcing a service on the network is not available on Linux in this build');
+    }
+    final registration = await nsd.register(
+      nsd.Service(name: service.name, type: service.type, port: service.port, txt: service.txt),
+    );
+    final record = AdvertisedServiceRegistry.instance.add(
+      name: registration.service.name ?? service.name,
+      type: service.type,
+      port: service.port,
+      address: service.address.address,
+      txt: service.txt,
+    );
+    return _NsdAdvertisement(registration, record);
+  }
 }
 
-/// The in-process mDNS responder backend (desktop + Android). Stubbed here.
+class _NsdAdvertisement implements ServiceAdvertisement {
+  _NsdAdvertisement(this._registration, this._record);
+
+  final nsd.Registration _registration;
+  final AdvertisedRecord _record;
+
+  @override
+  Future<void> unregister() async {
+    AdvertisedServiceRegistry.instance.remove(_record);
+    await nsd.unregister(_registration);
+  }
+}
+
+/// The in-process mDNS responder backend. Not part of the open build: it
+/// registers through the OS responder.
 class ResponderServiceAdvertiser implements ServiceAdvertiser {
   static const Duration desktopAnnounceInterval = Duration(seconds: 10);
   static const Duration defaultAnnounceInterval = Duration(seconds: 60);
@@ -125,5 +157,5 @@ class ResponderServiceAdvertiser implements ServiceAdvertiser {
   ValueListenable<String?> get advertisedAddress => ServiceAdvertiser.untrackedAddress;
 
   @override
-  Future<ServiceAdvertisement> register(AdvertisedService service) => throw UnimplementedError();
+  Future<ServiceAdvertisement> register(AdvertisedService service) => NsdServiceAdvertiser().register(service);
 }

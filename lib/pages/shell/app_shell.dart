@@ -418,8 +418,10 @@ class ShellSidebar extends StatelessWidget {
               ),
             ),
           const Spacer(),
-          SidebarPlanCard(selected: planSelected),
-          const Gap(8),
+          if (!IAPManager.instance.isUnlocked) ...[
+            SidebarPlanCard(selected: planSelected),
+            const Gap(8),
+          ],
           ValueListenableBuilder<bool>(
             valueListenable: controller.assistantOpen,
             builder: (context, open, _) => AssistantSidebarItem(
@@ -512,7 +514,7 @@ class ShellTopBar extends StatelessWidget {
       trailing: [
         if (shell != null) ShellDeviceChips(shell: shell!),
         if (!compact) const AppUpdateButton(),
-        if (showPlanAndHelp) const PlanBadge(),
+        if (showPlanAndHelp && !IAPManager.instance.isUnlocked) const PlanBadge(),
         // The help assistant, told which tab this is.
         // Not on Ride: its "Stuck? Ask the assistant" card already opens the
         // assistant, and the phone's Ride bar carries the plan badge too.

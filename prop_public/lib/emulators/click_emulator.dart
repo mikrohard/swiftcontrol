@@ -1,4 +1,5 @@
-//INFO: This is a stub - contact me if you need the full implementation.
+// Not part of the open build: BikeControl does not pose as a Zwift controller.
+// Starting it fails instead of pretending to run.
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show Uint8List;
@@ -16,7 +17,7 @@ class ClickEmulator {
   void clearChallenge() {}
 
   Future<void> startServer(bool hello, {String? name}) async {
-    isStarted.value = true;
+    throw UnsupportedError('Emulating a Zwift controller is not available in the open source build');
   }
 
   Future<void> stop() async {

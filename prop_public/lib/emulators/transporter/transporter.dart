@@ -10,7 +10,9 @@ import 'package:prop/emulators/ble_definition.dart';
 abstract class Transporter {
   final BleDefinition definition;
 
-  Transporter({required this.definition});
+  Transporter({required this.definition}) {
+    definition.transporter = this;
+  }
 
   /// Push a notification out to the connected client.
   void sendCharacteristicNotification(

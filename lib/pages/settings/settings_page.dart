@@ -110,7 +110,7 @@ class _SettingsPageState extends State<SettingsPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 24,
       children: [
-        const SettingsPlanCard(),
+        if (!IAPManager.instance.isUnlocked) const SettingsPlanCard(),
         BkGroupedSection(
           key: const ValueKey('settings-riding-with'),
           header: l10n.settingsSectionRidingWith,

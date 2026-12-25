@@ -1,12 +1,10 @@
-//INFO: This is a stub - contact me if you need the full implementation.
-//
-// All concrete protocol values below are FAKE placeholders so the app
-// compiles without exposing the real reverse-engineered constants.
+// Protocol constants. The Zwift values are the community-documented ones, as
+// used by TrainerHUD (MIT, https://github.com/hugoBourretDesmarais/TrainerHUD).
 
 import 'dart:typed_data';
 
 class FtmsMdnsConstants {
-  // DirCon result / message codes — placeholder values.
+  // DirCon result / message codes.
   static const DC_RC_REQUEST_COMPLETED_SUCCESSFULLY = 0;
   static const DC_RC_UNKNOWN_MESSAGE_TYPE = 1;
   static const DC_RC_UNEXPECTED_ERROR = 2;
@@ -24,29 +22,30 @@ class FtmsMdnsConstants {
   static const DC_MESSAGE_CHARACTERISTIC_NOTIFICATION = 0x06;
   static const DC_MESSAGE_ECHO = 0x07;
 
-  // FAKE placeholder UUIDs / handshake bytes.
-  static const ZWIFT_PLAY_SERVICE_UUID = "00000000-0000-0000-0000-0000000000A1";
-  static const ZWIFT_PLAY_SERVICE_UUID_LC = "00000000-0000-0000-0000-0000000000a1";
-  static const ZWIFT_RIDE_CUSTOM_SERVICE_UUID = "00000000-0000-0000-0000-0000000000a2";
-  static const ZWIFT_RIDE_CUSTOM_SERVICE_UUID_SHORT = "00a2";
-  static const ZWIFT_ASYNC_CHARACTERISTIC_UUID = "00000000-0000-0000-0000-0000000000A3";
-  static const ZWIFT_ASYNC_CHARACTERISTIC_UUID_LC = "00000000-0000-0000-0000-0000000000a3";
-  static const ZWIFT_SYNC_RX_CHARACTERISTIC_UUID = "00000000-0000-0000-0000-0000000000A4";
-  static const ZWIFT_SYNC_RX_CHARACTERISTIC_UUID_LC = "00000000-0000-0000-0000-0000000000a4";
-  static const ZWIFT_SYNC_TX_CHARACTERISTIC_UUID = "00000000-0000-0000-0000-0000000000A5";
-  static const ZWIFT_SYNC_TX_CHARACTERISTIC_UUID_LC = "00000000-0000-0000-0000-0000000000a5";
-  static final RIDE_ON = Uint8List.fromList([0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
-  static const RIDE_ON_FULL = [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00];
+  static const ZWIFT_PLAY_SERVICE_UUID = "00000001-19CA-4651-86E5-FA29DCDD09D1";
+  static const ZWIFT_PLAY_SERVICE_UUID_LC = "00000001-19ca-4651-86e5-fa29dcdd09d1";
+  static const ZWIFT_RIDE_CUSTOM_SERVICE_UUID = "0000fc82-0000-1000-8000-00805f9b34fb";
+  static const ZWIFT_RIDE_CUSTOM_SERVICE_UUID_SHORT = "fc82";
+  static const ZWIFT_ASYNC_CHARACTERISTIC_UUID = "00000002-19CA-4651-86E5-FA29DCDD09D1";
+  static const ZWIFT_ASYNC_CHARACTERISTIC_UUID_LC = "00000002-19ca-4651-86e5-fa29dcdd09d1";
+  static const ZWIFT_SYNC_RX_CHARACTERISTIC_UUID = "00000003-19CA-4651-86E5-FA29DCDD09D1";
+  static const ZWIFT_SYNC_RX_CHARACTERISTIC_UUID_LC = "00000003-19ca-4651-86e5-fa29dcdd09d1";
+  static const ZWIFT_SYNC_TX_CHARACTERISTIC_UUID = "00000004-19CA-4651-86E5-FA29DCDD09D1";
+  static const ZWIFT_SYNC_TX_CHARACTERISTIC_UUID_LC = "00000004-19ca-4651-86e5-fa29dcdd09d1";
+
+  /// ASCII "RideOn", which opens every Zwift protocol session.
+  static final RIDE_ON = Uint8List.fromList([0x52, 0x69, 0x64, 0x65, 0x4F, 0x6E]);
+  static const RIDE_ON_FULL = [0x52, 0x69, 0x64, 0x65, 0x4F, 0x6E, 0x02, 0x01];
 }
 
 /// Values BikeControl embeds in its own mDNS TXT records so the WiFi scanner
-/// can exclude its own advertisements. FAKE placeholder fingerprints.
+/// can exclude its own advertisements. Locally administered MAC addresses.
 class BikeControlMdnsMarkers {
-  static const macAddress = '00000000-0000-0000-0000-000000000000';
+  static const macAddress = '02-42-4B-43-00-01';
   static const manufacturerData = '0000000000';
-  static const clickMacAddress = '00-00-00-00-00-00';
+  static const clickMacAddress = '02-42-4B-43-00-02';
   static const clickManufacturerData = '0000000001';
-  static const obcMacAddress = '00:00:00:00:00:01';
+  static const obcMacAddress = '02:42:4B:43:00:03';
 
   /// A per-install suffix for the advertised identifiers. FAKE placeholder —
   /// the full implementation derives a stable one per install.

@@ -14,6 +14,7 @@ import 'package:bike_control/services/device_management_service.dart';
 import 'package:bike_control/services/entitlements_service.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/host_platform.dart';
+import 'package:bike_control/utils/iap/build_flavor.dart';
 import 'package:bike_control/utils/iap/entitlement_purchase_sync.dart';
 import 'package:bike_control/utils/iap/revenuecat_service.dart';
 import 'package:bike_control/utils/iap/linux_iap_service.dart';
@@ -98,7 +99,12 @@ class IAPManager {
     deviceIdentityService: deviceIdentity,
   );
 
-  ValueNotifier<bool> isPurchased = ValueNotifier<bool>(false);
+  /// Every feature is unlocked: a build from source. False once a test stages
+  /// a plan of its own.
+  bool get isUnlocked => !isStoreBuild && !_planStagedForTesting;
+  bool _planStagedForTesting = false;
+
+  ValueNotifier<bool> isPurchased = ValueNotifier<bool>(!isStoreBuild);
   late final EntitlementPurchaseSync _entitlementPurchase = EntitlementPurchaseSync(
     isPurchased: isPurchased,
     recheckOtherSources: () async {
@@ -169,11 +175,13 @@ class IAPManager {
   /// before the first entitlements fetch.
   bool get isBetaTester => (isLoggedIn && entitlements.hasActive(betaAccessProductKey) || kDebugMode);
 
-  bool get hasActiveSubscription => (isLoggedIn && entitlements.hasActivePro) || (!isLoggedIn && isLocalPro.value);
+  bool get hasActiveSubscription =>
+      isUnlocked || (isLoggedIn && entitlements.hasActivePro) || (!isLoggedIn && isLocalPro.value);
 
-  bool get isProEnabled => hasActiveSubscription && (isLoggedIn || (!isLoggedIn && isLocalPro.value));
+  bool get isProEnabled => isUnlocked || (hasActiveSubscription && (isLoggedIn || (!isLoggedIn && isLocalPro.value)));
 
   bool get isProEnabledForCurrentDevice {
+    if (isUnlocked) return true;
     if (!_isInitialized) return false;
     if (_unregisteredDeviceForTesting) return false;
     return hasActiveSubscription &&
@@ -188,6 +196,7 @@ class IAPManager {
   bool get isProButDeviceUnregistered => _isInitialized && isProEnabled && !isProEnabledForCurrentDevice;
 
   bool get isProEnabledForCurrentDeviceOrDidPurchaseOld {
+    if (isUnlocked) return true;
     if (!_isInitialized) return false;
     return isProEnabledForCurrentDevice || hasPurchasedBefore50RVC;
   }
@@ -203,6 +212,7 @@ class IAPManager {
   /// [registeredDevice] false yields "Pro on the account, not on this device".
   @visibleForTesting
   void setProForTesting({required bool enabled, bool registeredDevice = true}) {
+    _planStagedForTesting = true;
     _isInitialized = true;
     _unregisteredDeviceForTesting = enabled && !registeredDevice;
     isLocalPro.value = enabled;
@@ -216,7 +226,7 @@ class IAPManager {
   /// the subscription renews), else from the account's entitlement, which
   /// carries only the date. Null without an active subscription.
   SubscriptionTerm? get subscriptionTerm {
-    if (!hasActiveSubscription) return null;
+    if (isUnlocked || !hasActiveSubscription) return null;
     final fromStore = storeTerm.value;
     if (fromStore != null) return fromStore;
     Entitlement? latest;
@@ -239,12 +249,14 @@ class IAPManager {
   /// which says when the period is a trial. The Stripe builds' trial (yearly
   /// checkouts) is not visible here — the account's entitlement carries only
   /// a date — so it still counts.
-  bool get ownsPaidTier => ownsPaidTierFor(
-    basePurchased: isPurchased.value,
-    proEnabled: isProEnabled,
-    storeTerm: storeTerm.value,
-    hasLifetimePro: () => entitlements.hasActive(Entitlement.proLifetimeProductKey),
-  );
+  bool get ownsPaidTier =>
+      !isUnlocked &&
+      ownsPaidTierFor(
+        basePurchased: isPurchased.value,
+        proEnabled: isProEnabled,
+        storeTerm: storeTerm.value,
+        hasLifetimePro: () => entitlements.hasActive(Entitlement.proLifetimeProductKey),
+      );
 
   @visibleForTesting
   static bool ownsPaidTierFor({
@@ -289,6 +301,12 @@ class IAPManager {
   /// Initialize the IAP manager.
   Future<void> initialize() async {
     if (_isInitialized) return;
+
+    // Nothing to buy or look up: no store, no account entitlements.
+    if (isUnlocked) {
+      _isInitialized = true;
+      return;
+    }
 
     final prefs = FlutterSecureStorage(aOptions: AndroidOptions());
     await entitlements.initialize();
@@ -339,12 +357,14 @@ class IAPManager {
 
   /// Called on app start when a session may already exist.
   Future<void> refreshEntitlementsOnAppStart() async {
+    if (isUnlocked) return;
     await entitlements.refresh(force: true);
     await _syncPurchaseFlagFromEntitlements();
   }
 
   /// Called on app resume to refresh stale entitlement cache.
   Future<void> refreshEntitlementsOnResume() async {
+    if (isUnlocked) return;
     await entitlements.refresh();
     await _syncPurchaseFlagFromEntitlements();
   }
@@ -386,7 +406,10 @@ class IAPManager {
 
   /// Test-only: force [isTrialExpired] (null restores the real one).
   @visibleForTesting
-  set trialExpiredForTesting(bool? expired) => _trialExpiredForTesting = expired;
+  set trialExpiredForTesting(bool? expired) {
+    _planStagedForTesting = true;
+    _trialExpiredForTesting = expired;
+  }
 
   /// Check if the trial has expired.
   bool get isTrialExpired {
@@ -462,6 +485,8 @@ class IAPManager {
     final l10n = AppLocalizations.current;
     if (kIsWeb) {
       return "Web";
+    } else if (isUnlocked) {
+      return 'Open source build';
     } else if (isProEnabledForCurrentDevice) {
       final term = subscriptionTerm;
       return (term == null ? null : subscriptionTermLine(l10n, term)) ?? 'Pro';
@@ -550,6 +575,7 @@ class IAPManager {
   bool get isProLifetime => subscriptionTerm?.isLifetime ?? false;
 
   Future<void> _showPaywall(BuildContext context, bool subscription) async {
+    if (isUnlocked) return;
     // openDrawer needs a DrawerOverlay ancestor (Scaffold creates one) and does
     // `parentLayer!` in release, so a caller that hands us a context from above
     // its own Scaffold turns "Go Pro" into a bare "Null check operator used on
@@ -651,6 +677,7 @@ class IAPManager {
   }
 
   Future<void> reset(bool fullReset) async {
+    if (isUnlocked) return;
     isPurchased.value = false;
     await entitlements.clearCache();
     _windowsIapService?.reset();
