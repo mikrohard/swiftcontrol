@@ -687,6 +687,10 @@ mixin ZwiftUnlock on ZwiftDevice {
     }
   }
 
+  /// Whether BikeControl always starts this controller itself, so that the
+  /// trainer app never has to reconnect for it.
+  bool get startedByBikeControl => false;
+
   /// Whether BikeControl sent this connection's RideOn. A controller sends its
   /// unlock challenge only once started, and only once per connection.
   bool _startedThisConnection = false;
@@ -779,7 +783,8 @@ mixin ZwiftUnlock on ZwiftDevice {
     // A controller back from a dropped link needs that only while it is
     // locked and Zwift is there: unlocked, BikeControl starts it itself, and a
     // Zwift that connects later starts it then.
-    final zwiftMustStartIt = parked == null || (ftmsEmulator.isConnected.value && !isPersistedUnlocked);
+    final zwiftMustStartIt =
+        !startedByBikeControl && (parked == null || (ftmsEmulator.isConnected.value && !isPersistedUnlocked));
     if (replacedOnBridge && zwiftMustStartIt) {
       await restartZwiftBridge().catchError((Object e, StackTrace s) {
         recordError(e, s, context: '$runtimeType.restartBridge');

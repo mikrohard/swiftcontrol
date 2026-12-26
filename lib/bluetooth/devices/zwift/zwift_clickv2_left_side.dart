@@ -41,6 +41,11 @@ class ZwiftClickV2LeftSide extends ZwiftClickV2 {
   @override
   bool get requiresZwiftUnlock => ClickV2Onboarding.unlocksWithZwift && !trainerAppUnlocksZwiftControllers();
 
+  /// The restart workaround reboots this puck about once a minute. Restarting
+  /// the bridge along with it would drop the trainer app's connection each time.
+  @override
+  bool get startedByBikeControl => !ClickV2Onboarding.unlocksWithZwift;
+
   @override
   ControllerLayout get controllerLayout => ControllerLayout(
     aspectRatio: 215 / 252.9,

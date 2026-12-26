@@ -4,6 +4,7 @@ import 'package:bike_control/bluetooth/emulation/emulation_manager.dart';
 import 'package:bike_control/bluetooth/emulation/profiles/zwift_profiles.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
+import 'package:bike_control/utils/keymap/apps/my_whoosh.dart';
 import 'package:bike_control/utils/keymap/apps/rouvy.dart';
 import 'package:bike_control/utils/keymap/apps/zwift.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -137,6 +138,22 @@ Future<void> main() async {
 
     expect(clickDefsOnBridge(), [again.clickDef]);
     expect(bridgeRestarts, 1);
+  });
+
+  test('restarted by BikeControl every minute, it never costs the trainer app its connection', () async {
+    await core.settings.setUnlockWithZwift(false);
+    core.actionHandler = StubActions()..supportedApp = MyWhoosh();
+    core.settings.setTrainerApp(MyWhoosh());
+    var (click, session) = await connect();
+    ftmsEmulator.isConnected.value = true;
+
+    for (var i = 0; i < 3; i++) {
+      final parked = click.clickDef!;
+      await drop(session);
+      (click, session) = await comeBack(parked);
+    }
+
+    expect(bridgeRestarts, 0, reason: 'BikeControl starts the controller itself');
   });
 
   test('a Click that stays away leaves the bridge once its time is up', () async {
